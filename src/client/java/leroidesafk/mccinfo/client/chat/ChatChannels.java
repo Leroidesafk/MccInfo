@@ -33,7 +33,8 @@ public final class ChatChannels {
 	public enum Channel {
 		LOCAL("LOCAL", "local", 0, 0, 0x9AC4E2),
 		PARTY("PARTY", "party", 13, 0, 0x737ACA),
-		PLOBBY("PLOBBY", "plobby", 26, 0, 0xD79130);
+		PLOBBY("PLOBBY", "plobby", 26, 0, 0xD79130),
+		TEAM("TEAM", "team", 26, 13, 0x2DBC47);
 
 		final String label;
 		final String command;
@@ -51,7 +52,7 @@ public final class ChatChannels {
 	}
 
 	// Chat icons of the action bar
-	private static final Map<String, Channel> ACTION_BAR_ICONS = Map.of("", Channel.LOCAL, "", Channel.PARTY, "", Channel.PLOBBY);
+	private static final Map<String, Channel> ACTION_BAR_ICONS = Map.of("", Channel.LOCAL, "", Channel.PARTY, "", Channel.PLOBBY, "", Channel.TEAM);
 	private static final net.minecraft.resources.Identifier ICON_FONT = net.minecraft.resources.Identifier.fromNamespaceAndPath("mcc", "icon");
 
 	private static Component actionBar;

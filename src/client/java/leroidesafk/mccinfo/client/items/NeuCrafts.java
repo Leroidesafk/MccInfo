@@ -92,6 +92,7 @@ public final class NeuCrafts {
 	private static final Map<String, Layout> LAYOUTS = new HashMap<>();
 	private static final List<Craft> CRAFTS = new ArrayList<>();
 	private static Set<String> withCrafts;
+	private static final Map<String, Boolean> OPENS = new HashMap<>();
 
 	private NeuCrafts() {
 	}
@@ -101,11 +102,13 @@ public final class NeuCrafts {
 		LAYOUTS.clear();
 		CRAFTS.clear();
 		withCrafts = null;
+		OPENS.clear();
 	}
 
 	// Layouts and crafts from the relay
 	static void receive(JsonObject object) {
 		withCrafts = null;
+		OPENS.clear();
 		if (object.has("layouts") && object.get("layouts").isJsonObject()) {
 			LAYOUTS.clear();
 			for (Map.Entry<String, JsonElement> entry : object.getAsJsonObject("layouts").entrySet()) {
@@ -347,6 +350,18 @@ public final class NeuCrafts {
 
 	public static Layout layoutForType(String type) {
 		return LAYOUTS.get(type);
+	}
+
+	// Item has recipes or uses, cached until the next crafts
+	static boolean canOpen(String itemId, boolean obtain) {
+		return OPENS.computeIfAbsent((obtain ? "+" : "-") + itemId, key -> {
+			for (String variant : NeuItems.variants(itemId)) {
+				if (CRAFTS.stream().anyMatch(craft -> layout(craft) != null && (obtain ? obtainedFrom(craft, variant) : givenBy(craft, variant)))) {
+					return true;
+				}
+			}
+			return false;
+		});
 	}
 
 	// Recipes (obtain) or uses of an item

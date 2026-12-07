@@ -110,12 +110,20 @@ public final class QuestLock {
 				ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !click(current, event));
 			}
 		});
+		// Unlock line above the first action line of MCC
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) || !locked(stack)) {
 				return;
 			}
+			for (int i = 0; i < lines.size(); i++) {
+				if (lines.get(i).getString().contains(ACTION_MARK)) {
+					lines.add(i, Component.empty());
+					lines.add(i, unlockLine());
+					return;
+				}
+			}
 			String last = lines.isEmpty() ? "" : lines.getLast().getString();
-			if (!last.isBlank() && !last.contains(ACTION_MARK)) {
+			if (!last.isBlank()) {
 				lines.add(Component.empty());
 			}
 			lines.add(unlockLine());

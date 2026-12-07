@@ -65,6 +65,7 @@ public class MccinfoClient implements ClientModInitializer {
 		FishCollection.register();
 		leroidesafk.mccinfo.client.badges.Badges.register();
 		BestIsland.register();
+		leroidesafk.mccinfo.client.fishing.DepletedFlash.register();
 		leroidesafk.mccinfo.client.items.ExchangeDeals.register();
 		leroidesafk.mccinfo.client.items.WardrobeDonations.register();
 		leroidesafk.mccinfo.client.items.CrateChances.register();

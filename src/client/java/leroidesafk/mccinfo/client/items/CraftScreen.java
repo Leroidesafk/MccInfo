@@ -599,6 +599,11 @@ public final class CraftScreen extends ContainerScreen {
 		return x >= resultLeft() && x < resultLeft() + RESULT_SIZE && y >= resultTop() && y < resultTop() + RESULT_SIZE;
 	}
 
+	String resultAt(double x, double y) {
+		String result = this.crafts.get(this.index).result();
+		return result != null && onResult(x, y) ? result : null;
+	}
+
 	// Frame on the searched item over the slots
 	@Override
 	protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -696,7 +701,7 @@ public final class CraftScreen extends ContainerScreen {
 		if (BACK.equals(name.strip().toLowerCase(Locale.ROOT)) || EXIT.equals(name.strip().toLowerCase(Locale.ROOT))) {
 			return true;
 		}
-		String id = NeuItems.idByName(name);
+		String id = NeuItems.idOf(slot.getItem());
 		return id != null && NeuCrafts.hasCrafts(id);
 	}
 
@@ -799,7 +804,7 @@ public final class CraftScreen extends ContainerScreen {
 			this.minecraft.gui.setScreen(this.parent);
 			return;
 		}
-		String id = NeuItems.idByName(stack.getHoverName().getString());
+		String id = NeuItems.idOf(stack);
 		if (id != null && (containerInput == ContainerInput.PICKUP || containerInput == ContainerInput.QUICK_MOVE)) {
 			NeuCrafts.open(this, id, buttonNum == 0);
 		}

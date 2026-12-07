@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "mccinfo:font/small_classic.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "12345k",
+        "67890M",
+        "\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000",
+        "BT\u0000\u0000.\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,378 @@
+{
+  "layout": {
+    "title": "Summary",
+    "titleComponent": {
+      "text": "",
+      "extra": [
+        {
+          "text": "",
+          "font": "minecraft:padding"
+        },
+        {
+          "text": "",
+          "extra": [
+            {
+              "text": "",
+              "color": "white",
+              "font": "mcc:chest_backgrounds"
+            },
+            {
+              "text": "",
+              "font": "minecraft:padding"
+            },
+            {
+              "text": "",
+              "color": "white",
+              "font": "mcc:header_icons"
+            },
+            {
+              "text": "",
+              "font": "minecraft:padding"
+            },
+            {
+              "text": "SUMMARY",
+              "color": "white",
+              "font": "mcc:hud_offset_3"
+            }
+          ]
+        },
+        {
+          "text": "",
+          "font": "minecraft:padding"
+        }
+      ]
+    },
+    "size": 54,
+    "slots": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      20,
+      21,
+      22,
+      23,
+      24,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "fixed": [
+      {
+        "slot": 48,
+        "item": {
+          "id": "minecraft:echo_shard",
+          "count": 1,
+          "components": {
+            "minecraft:item_model": "mcc:island_interface/generic/blank",
+            "minecraft:tooltip_display": {
+              "hide_tooltip": true
+            },
+            "minecraft:custom_data": {
+              "NoxesiumData": {
+                "noxesium:immovable": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "slot": 49,
+        "item": {
+          "id": "minecraft:echo_shard",
+          "count": 1,
+          "components": {
+            "minecraft:item_model": "mcc:island_interface/generic/blank",
+            "minecraft:tooltip_display": {
+              "hide_tooltip": true
+            },
+            "minecraft:custom_data": {
+              "NoxesiumData": {
+                "noxesium:immovable": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "slot": 50,
+        "item": {
+          "id": "minecraft:echo_shard",
+          "count": 1,
+          "components": {
+            "minecraft:item_model": "mcc:island_interface/generic/blank",
+            "minecraft:tooltip_display": {
+              "hide_tooltip": true
+            },
+            "minecraft:custom_data": {
+              "NoxesiumData": {
+                "noxesium:immovable": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "slot": 51,
+        "item": {
+          "id": "minecraft:echo_shard",
+          "count": 1,
+          "components": {
+            "minecraft:item_model": "mcc:island_interface/button/accept/button",
+            "minecraft:tooltip_display": {
+              "hide_tooltip": true
+            },
+            "minecraft:custom_data": {
+              "NoxesiumData": {
+                "noxesium:immovable": {}
+              }
+            }
+          }
+        }
+      }
+    ],
+    "previous": {
+      "slot": 19,
+      "item": {
+        "id": "minecraft:echo_shard",
+        "count": 1,
+        "components": {
+          "minecraft:item_name": {
+            "text": "Previous Page",
+            "color": "white",
+            "italic": false
+          },
+          "minecraft:lore": [
+            {
+              "text": "",
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go Back 1 Page",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Right-Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go Back 5 Pages",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": "",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Shift-Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go to the First Page",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            }
+          ],
+          "minecraft:tooltip_display": {
+            "hidden_components": [
+              "minecraft:trim",
+              "minecraft:damage",
+              "minecraft:max_damage",
+              "minecraft:potion_duration_scale",
+              "minecraft:potion_contents",
+              "minecraft:dyed_color",
+              "minecraft:stored_enchantments",
+              "minecraft:enchantments",
+              "minecraft:can_place_on",
+              "minecraft:can_break",
+              "minecraft:unbreakable",
+              "minecraft:attribute_modifiers",
+              "minecraft:base_color"
+            ]
+          },
+          "minecraft:item_model": "mcc:island_interface/generic/scroll/right",
+          "minecraft:custom_data": {
+            "NoxesiumData": {
+              "noxesium:immovable": {}
+            }
+          }
+        }
+      }
+    },
+    "next": {
+      "slot": 25,
+      "item": {
+        "id": "minecraft:echo_shard",
+        "count": 1,
+        "components": {
+          "minecraft:item_name": {
+            "text": "Next Page",
+            "color": "white",
+            "italic": false
+          },
+          "minecraft:lore": [
+            {
+              "text": "",
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go Forward 1 Page",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Right-Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go Forward 5 Pages",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            },
+            {
+              "text": "",
+              "extra": [
+                {
+                  "text": "",
+                  "color": "white",
+                  "font": "mcc:icon"
+                },
+                {
+                  "text": "",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": " > ",
+                  "color": "#505050"
+                },
+                {
+                  "text": "Shift-Click to ",
+                  "color": "#ECD584"
+                },
+                {
+                  "text": "Go to the Last Page",
+                  "color": "#FEE761"
+                }
+              ],
+              "color": "white",
+              "italic": false
+            }
+          ],
+          "minecraft:tooltip_display": {
+            "hidden_components": [
+              "minecraft:trim",
+              "minecraft:damage",
+              "minecraft:max_damage",
+              "minecraft:potion_duration_scale",
+              "minecraft:potion_contents",
+              "minecraft:dyed_color",
+              "minecraft:stored_enchantments",
+              "minecraft:enchantments",
+              "minecraft:can_place_on",
+              "minecraft:can_break",
+              "minecraft:unbreakable",
+              "minecraft:attribute_modifiers",
+              "minecraft:base_color"
+            ]
+          },
+          "minecraft:item_model": "mcc:island_interface/generic/scroll/right",
+          "minecraft:custom_data": {
+            "NoxesiumData": {
+              "noxesium:immovable": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

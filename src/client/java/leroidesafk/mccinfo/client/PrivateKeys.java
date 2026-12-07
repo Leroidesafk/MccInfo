@@ -159,8 +159,16 @@ public final class PrivateKeys {
 			() -> Permissions.has(Permissions.Perm.SEE_ITEMS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_MIDDLE), InputConstants.MOD_CONTROL, true).in("utils", null);
 	public static final Key LOCK_COSMETIC = new Key("lock_cosmetic", "key.mccinfo.lock_cosmetic", false,
 			() -> Permissions.has(Permissions.Perm.SEE_ITEMS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_MIDDLE), true).in("utils", null);
+	public static final Key ROLL_LOOT = new Key("roll_loot", "key.mccinfo.roll_loot", false,
+			() -> Permissions.has(Permissions.Perm.SEE_ITEMS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_MIDDLE), true).in("utils", null);
+	public static final Key ROLL_LOOT_ALL = new Key("roll_loot_all", "key.mccinfo.roll_loot_all", false,
+			() -> Permissions.has(Permissions.Perm.SEE_ITEMS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_MIDDLE), InputConstants.MOD_SHIFT, true).in("utils", null);
+	public static final Key INSPECT_PLAYER = new Key("inspect_player", "key.mccinfo.inspect_player", false,
+			() -> Permissions.has(Permissions.Perm.UTILS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_LEFT), true).in("chat", "screen.mccinfo.settings.section.chat");
+	public static final Key FOCUS_PLAYER = new Key("focus_player", "key.mccinfo.focus_player", false,
+			() -> Permissions.has(Permissions.Perm.UTILS), InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT), true).in("chat", "screen.mccinfo.settings.section.chat");
 	public static final List<Key> ALL = new java.util.concurrent.CopyOnWriteArrayList<>(List.of(RECIPE_MODE, COPY_ITEM, FAVORITE_ITEM, LOCK_COSMETIC,
-			FISH_COLLECTION, BADGE_TRACKER, MODERATOR_PANEL));
+			ROLL_LOOT, ROLL_LOOT_ALL, INSPECT_PLAYER, FOCUS_PLAYER, FISH_COLLECTION, BADGE_TRACKER, MODERATOR_PANEL));
 
 	private PrivateKeys() {
 	}

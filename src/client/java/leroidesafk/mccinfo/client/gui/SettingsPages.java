@@ -224,6 +224,9 @@ public final class SettingsPages {
 			utils.add(utils(utilsExtra));
 		}
 		if (Permissions.has(Permissions.Perm.UTILS)) {
+			utils.add(chat());
+		}
+		if (Permissions.has(Permissions.Perm.UTILS)) {
 			utils.add(parkour());
 		}
 		if (Permissions.has(Permissions.Perm.VOICE_CHAT)) {
@@ -305,7 +308,8 @@ public final class SettingsPages {
 			"utils", new PageInfo(SettingsPanel.ICON_UTILS, "screen.mccinfo.settings.utils"),
 			"widgets", new PageInfo(SettingsPanel.ICON_WIDGETS, "screen.mccinfo.settings.widgets"),
 			"voice_chat", new PageInfo(SettingsPanel.ICON_VOICE, "screen.mccinfo.settings.voice_chat"),
-			"fishing", new PageInfo(SettingsPanel.ICON_FISHING, "screen.mccinfo.events.fishing"));
+			"fishing", new PageInfo(SettingsPanel.ICON_FISHING, "screen.mccinfo.events.fishing"),
+			"chat", new PageInfo(SettingsPanel.ICON_CHAT, "screen.mccinfo.settings.section.chat"));
 
 	// Key card, with a link to the page of the key when listed
 	SettingsPanel.Card keyCard(PrivateKeys.Key key) {
@@ -334,10 +338,124 @@ public final class SettingsPages {
 		return Component.literal("> ").append(name.copy().withStyle(ChatFormatting.YELLOW)).append(" <");
 	}
 
-	// Utils page: badges, navigation, display, transitions, chat and exchange
+	// Chat page
+	private SettingsPanel.Page chat() {
+		ModConfig config = ModConfig.get();
+		List<SettingsPanel.Card> general = new ArrayList<>();
+		List<SettingsPanel.Card> emojis = new ArrayList<>();
+		List<SettingsPanel.Card> server = new ArrayList<>();
+		List<SettingsPanel.Card> modChat = new ArrayList<>();
+		// Chat section
+		general.add(SettingsPanel.Card.of("chat_ping", text("screen.mccinfo.settings.chat_ping"),
+				text("screen.mccinfo.settings.chat_ping.description"),
+				toggle(() -> config.chatPing, value -> {
+					config.chatPing = value;
+					config.save();
+				})));
+		if (config.chatPing) {
+			general.add(SettingsPanel.Card.child("ping_sound", text("screen.mccinfo.settings.ping_sound"),
+					text("screen.mccinfo.settings.ping_sound.description"),
+					toggle(() -> config.pingSound, value -> {
+						config.pingSound = value;
+						config.save();
+					})));
+			general.add(SettingsPanel.Card.child("ping_flash", text("screen.mccinfo.settings.ping_flash"),
+					text("screen.mccinfo.settings.ping_flash.description"),
+					toggle(() -> config.pingFlash, value -> {
+						config.pingFlash = value;
+						config.save();
+					})));
+		}
+		general.add(SettingsPanel.Card.of("chat_copy", text("screen.mccinfo.settings.chat_copy"),
+				text("screen.mccinfo.settings.chat_copy.description"),
+				toggle(() -> config.chatCopy, value -> {
+					config.chatCopy = value;
+					config.save();
+				})));
+		general.add(SettingsPanel.Card.of("chat_inspect", text("screen.mccinfo.settings.chat_inspect"),
+				text("screen.mccinfo.settings.chat_inspect.description"),
+				toggle(() -> config.chatInspect, value -> {
+					config.chatInspect = value;
+					config.save();
+				})));
+		if (config.chatInspect && config.serverChats && config.focusReply) {
+			general.add(SettingsPanel.Card.child("chat_focus_click", text("screen.mccinfo.settings.chat_focus_click"),
+					text("screen.mccinfo.settings.chat_focus_click.description"),
+					toggle(() -> config.chatFocusClick, value -> {
+						config.chatFocusClick = value;
+						config.save();
+					})));
+		}
+		// Emojis section
+		emojis.add(SettingsPanel.Card.of("emojis", text("screen.mccinfo.settings.emojis"),
+				text("screen.mccinfo.settings.emojis.description"),
+				toggle(() -> config.emojis, value -> {
+					config.emojis = value;
+					config.save();
+				})));
+		emojis.add(SettingsPanel.Card.of("auto_emojis", text("screen.mccinfo.settings.auto_emojis"),
+				text("screen.mccinfo.settings.auto_emojis.description"),
+				toggle(() -> config.autoEmojis, value -> {
+					config.autoEmojis = value;
+					config.save();
+				})));
+		// Server Chats section
+		server.add(SettingsPanel.Card.of("server_chats", text("screen.mccinfo.settings.server_chats"),
+				text("screen.mccinfo.settings.server_chats.description"),
+				toggle(() -> config.serverChats, value -> {
+					config.serverChats = value;
+					config.save();
+				})));
+		if (config.serverChats) server.add(SettingsPanel.Card.child("focus_reply", text("screen.mccinfo.settings.focus_reply"),
+				text("screen.mccinfo.settings.focus_reply.description"),
+				toggle(() -> config.focusReply, value -> {
+					config.focusReply = value;
+					config.save();
+				})));
+		if (config.serverChats) server.add(SettingsPanel.Card.child("room_chats", text("screen.mccinfo.settings.room_chats"),
+				text("screen.mccinfo.settings.room_chats.description"),
+				toggle(() -> config.roomChats, value -> {
+					config.roomChats = value;
+					config.save();
+				})));
+		// MccInfo Chat section
+		modChat.add(SettingsPanel.Card.of("mod_chat", text("screen.mccinfo.settings.mod_chat"),
+				text("screen.mccinfo.settings.mod_chat.description"),
+				toggle(() -> config.modChat, value -> {
+					config.modChat = value;
+					config.save();
+					ModChat.settingsChanged();
+				})));
+		if (config.modChat) {
+			modChat.add(SettingsPanel.Card.child("mod_chat_box", text("screen.mccinfo.settings.mod_chat_box"),
+					text("screen.mccinfo.settings.mod_chat_box.description"),
+					toggle(() -> config.modChatBox, value -> {
+						config.modChatBox = value;
+						config.save();
+						ModChat.settingsChanged();
+					})));
+			if (config.modChatBox && Permissions.isStaff()) {
+				modChat.add(SettingsPanel.Card.grandchild("mod_chat_box_channel", text("screen.mccinfo.settings.mod_chat_box_channel"),
+						text("screen.mccinfo.settings.mod_chat_box_channel.description"),
+						dropdown(() -> boxChannelName(config.modChatBoxChannel), BOX_CHANNELS, SettingsPages::boxChannelName, value -> {
+							config.modChatBoxChannel = value;
+							config.save();
+							ModChat.settingsChanged();
+						})));
+			}
+		}
+		return new SettingsPanel.Page("chat", text("screen.mccinfo.settings.section.chat"), SettingsPanel.ICON_CHAT, List.of(
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.chat"), general),
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.emojis"), emojis),
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.server_chats"), server),
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.mod_chat"), modChat)));
+	}
+
+	// Utils page
 	private SettingsPanel.Page utils(List<SettingsPanel.Section> extra) {
 		ModConfig config = ModConfig.get();
 		boolean utilsPerm = Permissions.has(Permissions.Perm.UTILS);
+		// Transitions
 		List<SettingsPanel.Card> transitions = new ArrayList<>();
 		if (utilsPerm) transitions.add(SettingsPanel.Card.of("wipe_to_black", text("screen.mccinfo.settings.wipe_to_black"),
 				text("screen.mccinfo.settings.wipe_to_black.description"),
@@ -353,91 +471,7 @@ public final class SettingsPages {
 						config.save();
 					})));
 		}
-		// Chat Ping, emojis, server chats and MccInfo chat
-		List<SettingsPanel.Card> chat = new ArrayList<>();
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("chat_ping", text("screen.mccinfo.settings.chat_ping"),
-				text("screen.mccinfo.settings.chat_ping.description"),
-				toggle(() -> config.chatPing, value -> {
-					config.chatPing = value;
-					config.save();
-				})));
-		if (utilsPerm && config.chatPing) {
-			chat.add(SettingsPanel.Card.child("ping_sound", text("screen.mccinfo.settings.ping_sound"),
-					text("screen.mccinfo.settings.ping_sound.description"),
-					toggle(() -> config.pingSound, value -> {
-						config.pingSound = value;
-						config.save();
-					})));
-			chat.add(SettingsPanel.Card.child("ping_flash", text("screen.mccinfo.settings.ping_flash"),
-					text("screen.mccinfo.settings.ping_flash.description"),
-					toggle(() -> config.pingFlash, value -> {
-						config.pingFlash = value;
-						config.save();
-					})));
-		}
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("chat_copy", text("screen.mccinfo.settings.chat_copy"),
-				text("screen.mccinfo.settings.chat_copy.description"),
-				toggle(() -> config.chatCopy, value -> {
-					config.chatCopy = value;
-					config.save();
-				})));
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("emojis", text("screen.mccinfo.settings.emojis"),
-				text("screen.mccinfo.settings.emojis.description"),
-				toggle(() -> config.emojis, value -> {
-					config.emojis = value;
-					config.save();
-				})));
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("auto_emojis", text("screen.mccinfo.settings.auto_emojis"),
-				text("screen.mccinfo.settings.auto_emojis.description"),
-				toggle(() -> config.autoEmojis, value -> {
-					config.autoEmojis = value;
-					config.save();
-				})));
-		// Server Chats, Focus Reply and Focus Chat Rooms
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("server_chats", text("screen.mccinfo.settings.server_chats"),
-				text("screen.mccinfo.settings.server_chats.description"),
-				toggle(() -> config.serverChats, value -> {
-					config.serverChats = value;
-					config.save();
-				})));
-		if (utilsPerm && config.serverChats) chat.add(SettingsPanel.Card.child("focus_reply", text("screen.mccinfo.settings.focus_reply"),
-				text("screen.mccinfo.settings.focus_reply.description"),
-				toggle(() -> config.focusReply, value -> {
-					config.focusReply = value;
-					config.save();
-				})));
-		if (utilsPerm && config.serverChats) chat.add(SettingsPanel.Card.child("room_chats", text("screen.mccinfo.settings.room_chats"),
-				text("screen.mccinfo.settings.room_chats.description"),
-				toggle(() -> config.roomChats, value -> {
-					config.roomChats = value;
-					config.save();
-				})));
-		if (utilsPerm) chat.add(SettingsPanel.Card.of("mod_chat", text("screen.mccinfo.settings.mod_chat"),
-				text("screen.mccinfo.settings.mod_chat.description"),
-				toggle(() -> config.modChat, value -> {
-					config.modChat = value;
-					config.save();
-					ModChat.settingsChanged();
-				})));
-		if (utilsPerm && config.modChat) {
-			chat.add(SettingsPanel.Card.child("mod_chat_box", text("screen.mccinfo.settings.mod_chat_box"),
-					text("screen.mccinfo.settings.mod_chat_box.description"),
-					toggle(() -> config.modChatBox, value -> {
-						config.modChatBox = value;
-						config.save();
-						ModChat.settingsChanged();
-					})));
-			if (config.modChatBox && Permissions.isStaff()) {
-				chat.add(SettingsPanel.Card.grandchild("mod_chat_box_channel", text("screen.mccinfo.settings.mod_chat_box_channel"),
-						text("screen.mccinfo.settings.mod_chat_box_channel.description"),
-						dropdown(() -> boxChannelName(config.modChatBoxChannel), BOX_CHANNELS, SettingsPages::boxChannelName, value -> {
-							config.modChatBoxChannel = value;
-							config.save();
-							ModChat.settingsChanged();
-						})));
-			}
-		}
-		// Display: cloak, Tab list, item icons, Mcc JEI and Quest Lock
+		// Display
 		List<SettingsPanel.Card> display = new ArrayList<>();
 		display.add(SettingsPanel.Card.of("hide_first_person_cloak", text("screen.mccinfo.settings.hide_first_person_cloak"),
 				text("screen.mccinfo.settings.hide_first_person_cloak.description"),
@@ -457,56 +491,10 @@ public final class SettingsPages {
 					config.hideTabDots = value;
 					config.save();
 				})));
-		if (utilsPerm) display.add(SettingsPanel.Card.of("not_owned_icon", text("screen.mccinfo.settings.not_owned_icon"),
-				text("screen.mccinfo.settings.not_owned_icon.description"),
-				toggle(() -> config.notOwnedIcon, value -> {
-					config.notOwnedIcon = value;
-					config.save();
-				})));
-		if (utilsPerm) display.add(SettingsPanel.Card.of("missing_materials_icon", text("screen.mccinfo.settings.missing_materials_icon"),
-				text("screen.mccinfo.settings.missing_materials_icon.description"),
-				toggle(() -> config.missingMaterialsIcon, value -> {
-					config.missingMaterialsIcon = value;
-					config.save();
-				})));
-		if (utilsPerm) display.add(SettingsPanel.Card.of("maxed_cosmetic_icon", text("screen.mccinfo.settings.maxed_cosmetic_icon"),
-				text("screen.mccinfo.settings.maxed_cosmetic_icon.description"),
-				toggle(() -> config.maxedCosmeticIcon, value -> {
-					config.maxedCosmeticIcon = value;
-					config.save();
-				})));
-		// Wardrobe donations and crate chances, need the API key
-		if (utilsPerm) {
-			MccApi.KeyState donationKey = MccApi.state();
-			display.add(donationKey == MccApi.KeyState.NONE || donationKey == MccApi.KeyState.INVALID
-					? SettingsPanel.Card.warning("wardrobe_donation_icon", text("screen.mccinfo.settings.wardrobe_donation_icon"),
-							text("screen.mccinfo.settings.wardrobe_donation_icon.no_key"))
-					: SettingsPanel.Card.of("wardrobe_donation_icon", text("screen.mccinfo.settings.wardrobe_donation_icon"),
-							text("screen.mccinfo.settings.wardrobe_donation_icon.description"),
-							toggle(() -> config.wardrobeDonationIcon, value -> {
-								config.wardrobeDonationIcon = value;
-								config.save();
-							})));
-			display.add(donationKey == MccApi.KeyState.NONE || donationKey == MccApi.KeyState.INVALID
-					? SettingsPanel.Card.warning("crate_chances", text("screen.mccinfo.settings.crate_chances"),
-							text("screen.mccinfo.settings.crate_chances.no_key"))
-					: SettingsPanel.Card.of("crate_chances", text("screen.mccinfo.settings.crate_chances"),
-							text("screen.mccinfo.settings.crate_chances.description"),
-							toggle(() -> config.crateChances, value -> {
-								config.crateChances = value;
-								config.save();
-							})));
-		}
-		if (utilsPerm) display.add(SettingsPanel.Card.of("locked_perk_icon", text("screen.mccinfo.settings.locked_perk_icon"),
-				text("screen.mccinfo.settings.locked_perk_icon.description"),
-				toggle(() -> config.lockedPerkIcon, value -> {
-					config.lockedPerkIcon = value;
-					config.save();
-				})));
-		if (utilsPerm) display.add(SettingsPanel.Card.of("completed_collection_icon", text("screen.mccinfo.settings.completed_collection_icon"),
-				text("screen.mccinfo.settings.completed_collection_icon.description"),
-				toggle(() -> config.completedCollectionIcon, value -> {
-					config.completedCollectionIcon = value;
+		display.add(SettingsPanel.Card.of("fix_tab_layout", text("screen.mccinfo.settings.fix_tab_layout"),
+				text("screen.mccinfo.settings.fix_tab_layout.description"),
+				toggle(() -> config.fixTabLayout, value -> {
+					config.fixTabLayout = value;
 					config.save();
 				})));
 		if (utilsPerm) display.add(SettingsPanel.Card.of("better_item_amounts", text("screen.mccinfo.settings.better_item_amounts"),
@@ -515,6 +503,13 @@ public final class SettingsPages {
 					config.betterItemAmounts = value;
 					config.save();
 				})));
+		if (utilsPerm && config.betterItemAmounts) display.add(SettingsPanel.Card.child("amount_font", text("screen.mccinfo.settings.amount_font"),
+				text("screen.mccinfo.settings.amount_font.description"),
+				dropdown(() -> BetterItemAmounts.amountFontName(BetterItemAmounts.amountFont()), List.of(BetterItemAmounts.AmountFont.values()),
+						BetterItemAmounts::amountFontName, value -> {
+							config.amountFont = value;
+							config.save();
+						})));
 		// Navigator players and Blueprint Assembler
 		if (utilsPerm) display.add(SettingsPanel.Card.of("player_numbers", text("screen.mccinfo.settings.player_numbers"),
 				text("screen.mccinfo.settings.player_numbers.description"),
@@ -577,8 +572,73 @@ public final class SettingsPages {
 						config.questLock = value;
 						config.save();
 					})));
+			display.add(SettingsPanel.Card.of("quest_progress", text("screen.mccinfo.settings.quest_progress"),
+					text("screen.mccinfo.settings.quest_progress.description"),
+					toggle(() -> config.questProgress, value -> {
+						config.questProgress = value;
+						config.save();
+					})));
+			display.add(SettingsPanel.Card.of("login_streak", text("screen.mccinfo.settings.login_streak"),
+					text("screen.mccinfo.settings.login_streak.description"),
+					toggle(() -> config.loginStreak, value -> {
+						config.loginStreak = value;
+						config.save();
+					})));
 		}
-		List<SettingsPanel.Card> navigation = extraCards("utils.navigation");
+		display.addAll(extraCards("utils.navigation"));
+		// Item icons
+		List<SettingsPanel.Card> icons = new ArrayList<>();
+		if (utilsPerm) icons.add(SettingsPanel.Card.of("not_owned_icon", text("screen.mccinfo.settings.not_owned_icon"),
+				text("screen.mccinfo.settings.not_owned_icon.description"),
+				toggle(() -> config.notOwnedIcon, value -> {
+					config.notOwnedIcon = value;
+					config.save();
+				})));
+		if (utilsPerm) icons.add(SettingsPanel.Card.of("missing_materials_icon", text("screen.mccinfo.settings.missing_materials_icon"),
+				text("screen.mccinfo.settings.missing_materials_icon.description"),
+				toggle(() -> config.missingMaterialsIcon, value -> {
+					config.missingMaterialsIcon = value;
+					config.save();
+				})));
+		if (utilsPerm) icons.add(SettingsPanel.Card.of("maxed_cosmetic_icon", text("screen.mccinfo.settings.maxed_cosmetic_icon"),
+				text("screen.mccinfo.settings.maxed_cosmetic_icon.description"),
+				toggle(() -> config.maxedCosmeticIcon, value -> {
+					config.maxedCosmeticIcon = value;
+					config.save();
+				})));
+		if (utilsPerm) {
+			MccApi.KeyState donationKey = MccApi.state();
+			icons.add(donationKey == MccApi.KeyState.NONE || donationKey == MccApi.KeyState.INVALID
+					? SettingsPanel.Card.warning("wardrobe_donation_icon", text("screen.mccinfo.settings.wardrobe_donation_icon"),
+							text("screen.mccinfo.settings.wardrobe_donation_icon.no_key"))
+					: SettingsPanel.Card.of("wardrobe_donation_icon", text("screen.mccinfo.settings.wardrobe_donation_icon"),
+							text("screen.mccinfo.settings.wardrobe_donation_icon.description"),
+							toggle(() -> config.wardrobeDonationIcon, value -> {
+								config.wardrobeDonationIcon = value;
+								config.save();
+							})));
+			icons.add(donationKey == MccApi.KeyState.NONE || donationKey == MccApi.KeyState.INVALID
+					? SettingsPanel.Card.warning("crate_chances", text("screen.mccinfo.settings.crate_chances"),
+							text("screen.mccinfo.settings.crate_chances.no_key"))
+					: SettingsPanel.Card.of("crate_chances", text("screen.mccinfo.settings.crate_chances"),
+							text("screen.mccinfo.settings.crate_chances.description"),
+							toggle(() -> config.crateChances, value -> {
+								config.crateChances = value;
+								config.save();
+							})));
+		}
+		if (utilsPerm) icons.add(SettingsPanel.Card.of("locked_perk_icon", text("screen.mccinfo.settings.locked_perk_icon"),
+				text("screen.mccinfo.settings.locked_perk_icon.description"),
+				toggle(() -> config.lockedPerkIcon, value -> {
+					config.lockedPerkIcon = value;
+					config.save();
+				})));
+		if (utilsPerm) icons.add(SettingsPanel.Card.of("completed_collection_icon", text("screen.mccinfo.settings.completed_collection_icon"),
+				text("screen.mccinfo.settings.completed_collection_icon.description"),
+				toggle(() -> config.completedCollectionIcon, value -> {
+					config.completedCollectionIcon = value;
+					config.save();
+				})));
 		// Badges need a valid API key
 		List<SettingsPanel.Card> badges = new ArrayList<>();
 		MccApi.KeyState keyState = MccApi.state();
@@ -590,9 +650,9 @@ public final class SettingsPages {
 							() -> Minecraft.getInstance().gui.setScreen(new leroidesafk.mccinfo.client.badges.BadgesScreen(this.screen)))));
 			badges.addAll(badgeNotifyCards(config));
 		}
+		// Sections, Settings Info at the top
 		List<SettingsPanel.Section> sections = new ArrayList<>();
 		if (utilsPerm) {
-			// Settings Info at the top
 			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.menu"), List.of(SettingsPanel.Card.of("settings_info",
 					text("screen.mccinfo.settings.settings_info"), text("screen.mccinfo.settings.settings_info.description"),
 					toggle(() -> config.settingsInfo, value -> {
@@ -600,10 +660,9 @@ public final class SettingsPages {
 						config.save();
 					})))));
 			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.badges"), badges));
-			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.navigation"), navigation));
 			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.display"), display));
+			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.icons"), icons));
 			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.transitions"), transitions));
-			sections.add(new SettingsPanel.Section(text("screen.mccinfo.settings.section.chat"), chat));
 		}
 		// Island Exchange, also needs a key
 		List<SettingsPanel.Card> exchange = new ArrayList<>();
@@ -691,7 +750,7 @@ public final class SettingsPages {
 		return text.toString();
 	}
 
-	// Parkour page: splits and XP limit
+	// Parkour page
 	private SettingsPanel.Page parkour() {
 		ModConfig config = ModConfig.get();
 		List<SettingsPanel.Card> splits = new ArrayList<>();
@@ -754,15 +813,29 @@ public final class SettingsPages {
 					}, text("screen.mccinfo.settings.parkour_clear_splits.confirm").copy().withStyle(ChatFormatting.RED),
 							text("screen.mccinfo.settings.parkour_clear_splits.confirm_message")));
 				})));
+		// XP limit and Dojo medals
 		List<SettingsPanel.Card> limit = List.of(SettingsPanel.Card.of("parkour_limit_tint", text("screen.mccinfo.settings.parkour_limit_tint"),
 				text("screen.mccinfo.settings.parkour_limit_tint.description"),
 				toggle(() -> config.parkourLimitTint, value -> {
 					config.parkourLimitTint = value;
 					config.save();
 				})));
+		List<SettingsPanel.Card> medals = List.of(SettingsPanel.Card.of("dojo_medal_icons", text("screen.mccinfo.settings.dojo_medal_icons"),
+				text("screen.mccinfo.settings.dojo_medal_icons.description"),
+				toggle(() -> config.dojoMedalIcons, value -> {
+					config.dojoMedalIcons = value;
+					config.save();
+				})),
+				SettingsPanel.Card.of("dojo_medal_amounts", text("screen.mccinfo.settings.dojo_medal_amounts"),
+				text("screen.mccinfo.settings.dojo_medal_amounts.description"),
+				toggle(() -> config.dojoMedalAmounts, value -> {
+					config.dojoMedalAmounts = value;
+					config.save();
+				})));
 		return new SettingsPanel.Page("parkour", text("screen.mccinfo.settings.parkour"), SettingsPanel.ICON_PARKOUR, List.of(
 				new SettingsPanel.Section(text("screen.mccinfo.settings.section.parkour_splits"), splits),
-				new SettingsPanel.Section(text("screen.mccinfo.settings.section.parkour_limit"), limit)));
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.parkour_limit"), limit),
+				new SettingsPanel.Section(text("screen.mccinfo.settings.section.dojo_medals"), medals)));
 	}
 
 	// Widgets page
@@ -988,6 +1061,24 @@ public final class SettingsPages {
 			display.add(SettingsPanel.Card.of("compact_fishing_messages", text("screen.mccinfo.settings.compact_fishing_messages"),
 					text("screen.mccinfo.settings.compact_fishing_messages.description"),
 					toggle(() -> config.compactFishingMessages, value -> config.compactFishingMessages = value)));
+			display.add(SettingsPanel.Card.of("depleted_flash", text("screen.mccinfo.settings.depleted_flash"),
+					text("screen.mccinfo.settings.depleted_flash.description"),
+					toggle(() -> config.depletedFlash, value -> {
+						config.depletedFlash = value;
+						config.save();
+					})));
+			display.add(SettingsPanel.Card.of("supply_durability", text("screen.mccinfo.settings.supply_durability"),
+					text("screen.mccinfo.settings.supply_durability.description"),
+					toggle(() -> config.supplyDurability, value -> {
+						config.supplyDurability = value;
+						config.save();
+					})));
+			display.add(SettingsPanel.Card.of("supply_broken_tint", text("screen.mccinfo.settings.supply_broken_tint"),
+					text("screen.mccinfo.settings.supply_broken_tint.description"),
+					toggle(() -> config.supplyBrokenTint, value -> {
+						config.supplyBrokenTint = value;
+						config.save();
+					})));
 		}
 		display.addAll(extraCards("fishing.display"));
 

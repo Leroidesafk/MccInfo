@@ -169,6 +169,7 @@ public final class ModChat {
 		ChatStyle.register();
 		ChatChannels.register();
 		ChatRoomIcons.register();
+		ChatPlayers.register();
 		MccApi.register();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> MccApi.check());
 		// Chat buttons and the room row
@@ -549,10 +550,15 @@ public final class ModChat {
 		if (name == null) {
 			return false;
 		}
+		focusPlayer(name);
+		return true;
+	}
+
+	// Focus Reply on a player, also from a name in the chat
+	static void focusPlayer(String name) {
 		NeuItems.clickSound();
 		ChatChannels.focus(name);
 		setActive(NORMAL);
-		return true;
 	}
 
 	// Typed text sent to the room or the focused player

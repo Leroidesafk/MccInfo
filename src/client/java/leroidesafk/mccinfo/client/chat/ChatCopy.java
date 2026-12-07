@@ -85,14 +85,16 @@ public final class ChatCopy {
 		if (ModChat.deletedForStaff(line.parent())) {
 			graphics.fill(-4, entryTop, right, entryBottom, DELETED_COLOR);
 		}
+		// Line under the mouse and its player names
 		if (Float.isNaN(MOUSE.x)) {
 			return;
 		}
-		// Hover highlight
 		boolean over = MOUSE.x >= -4 && MOUSE.x < right && MOUSE.y >= entryTop && MOUSE.y < entryBottom;
 		if (over) {
 			nextUnderMouse = line.parent();
+			ChatPlayers.line(line, MOUSE.x);
 		}
+		// Hover highlight
 		if (!enabled()) {
 			return;
 		}

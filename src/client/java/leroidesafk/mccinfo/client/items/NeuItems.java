@@ -388,7 +388,9 @@ public final class NeuItems {
 	}
 
 	public static void register() {
+		AdvancedTooltipLines.register();
 		CosmeticPreview.register();
+		LootRoll.register();
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(context -> new NpcGroupRenderer(context.minecraft().getEntityRenderDispatcher()));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			// Recipe Mode in every inventory
@@ -457,8 +459,9 @@ public final class NeuItems {
 				client.gui.setScreen(new InventoryButtonsScreen(current));
 				return false;
 			});
+			ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !(PrivateKeys.LOCK_COSMETIC.matchesMouse(event)
+					&& lockAt(current, event.x(), event.y())));
 			ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !click(current, event));
-			ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !lockSlot(current, event));
 			ScreenMouseEvents.allowMouseDrag(screen).register((current, event, dragX, dragY) -> !CosmeticPreview.drag(dragX, dragY));
 			ScreenMouseEvents.allowMouseRelease(screen).register((current, event) -> !CosmeticPreview.stopDrag());
 			// Drag of list items to a target
@@ -479,6 +482,8 @@ public final class NeuItems {
 				search.keyPressed(event);
 				return false;
 			});
+			ScreenKeyboardEvents.allowKeyPress(screen).register((current, event) -> !(PrivateKeys.LOCK_COSMETIC.matches(event)
+					&& lockAt(current, client.mouseHandler.getScaledXPos(client.getWindow()), client.mouseHandler.getScaledYPos(client.getWindow()))));
 		});
 	}
 
@@ -492,7 +497,7 @@ public final class NeuItems {
 		if (slot == null || !slot.hasItem()) {
 			return false;
 		}
-		String id = idByName(slot.getItem().getHoverName().getString());
+		String id = idOf(slot.getItem());
 		if (id != null) {
 			NeuCrafts.open(screen, id, event.button() == InputConstants.MOUSE_BUTTON_LEFT);
 		}
@@ -513,7 +518,7 @@ public final class NeuItems {
 				continue;
 			}
 			String hoverName = slot.getItem().getHoverName().getString();
-			String id = listed ? null : idByName(hoverName);
+			String id = listed ? null : idOf(slot.getItem());
 			if (listed ? BY_NAME.containsKey(searchName(hoverName)) : id != null && hasVariantCrafts(id)) {
 				int x = accessor.mccinfo$getLeftPos() + slot.x - 1;
 				int y = accessor.mccinfo$getTopPos() + slot.y - 1;
@@ -818,6 +823,44 @@ public final class NeuItems {
 		return first;
 	}
 
+	// NEU id of an item, same names told apart by their lore
+	public static String idOf(ItemStack stack) {
+		if (stack == null || stack.isEmpty()) {
+			return null;
+		}
+		String name = stack.getHoverName().getString();
+		List<Entry> matches = BY_NAME.get(searchName(name));
+		if (matches == null || matches.size() < 2) {
+			return idByName(name);
+		}
+		for (Entry entry : matches) {
+			if (entry.stack() == stack || ItemStack.isSameItemSameComponents(entry.stack(), stack)) {
+				return entry.id;
+			}
+		}
+		String lore = loreText(stack);
+		String best = null;
+		int length = 0;
+		for (Entry entry : matches) {
+			String known = loreText(entry.stack());
+			if (known.length() > length && lore.startsWith(known)) {
+				best = entry.id;
+				length = known.length();
+			}
+		}
+		return best != null ? best : idByName(name);
+	}
+
+	private static String loreText(ItemStack stack) {
+		net.minecraft.world.item.component.ItemLore lore = stack.get(DataComponents.LORE);
+		if (lore == null) {
+			return "";
+		}
+		StringBuilder text = new StringBuilder();
+		lore.lines().forEach(line -> text.append(line.getString().replaceAll("[\\uE000-\\uF8FF]", "").strip()).append('\n'));
+		return text.toString().strip();
+	}
+
 	public static void clear() {
 		ITEMS.clear();
 		UI_ITEMS.clear();
@@ -1046,8 +1089,10 @@ public final class NeuItems {
 		return ModConfig.get().mccJei && !ITEMS.isEmpty() && MccIsland.isConnected() && Permissions.has(Permissions.Perm.SEE_ITEMS);
 	}
 
+	// Cosmetic Preview in eligible menus, crafts and the Summary
 	static boolean previewAllowed(Screen screen) {
-		return MccIsland.isConnected() && Permissions.has(Permissions.Perm.SEE_ITEMS) && eligible(screen);
+		return MccIsland.isConnected() && Permissions.has(Permissions.Perm.SEE_ITEMS)
+				&& (eligible(screen) || screen instanceof CraftScreen || screen instanceof LootRollScreen);
 	}
 
 	static boolean previewShown(Screen screen) {
@@ -1242,16 +1287,78 @@ public final class NeuItems {
 		return grid.layout().headerContains(mouseX, mouseY) || grid.indexAt(mouseX, mouseY, shownPage, count) >= 0;
 	}
 
-	private static boolean lockClick(MouseButtonEvent event, Entry entry) {
-		return CosmeticPreview.enabled() && PrivateKeys.LOCK_COSMETIC.usable() && PrivateKeys.LOCK_COSMETIC.matchesMouse(event)
-				&& CosmeticPreview.toggleLock(entry.id, entry.stack());
+	// Lock key on the favorites, the doll, the list or a slot
+	private static boolean lockAt(Screen screen, double x, double y) {
+		if (!CosmeticPreview.enabled() || !PrivateKeys.LOCK_COSMETIC.usable()) {
+			return false;
+		}
+		boolean list = shown();
+		Layout layout = list || previewShown(screen) ? layout(screen) : null;
+		FavoriteGrid favorites = favoritesLayout(layout, list);
+		if (overFavorites(favorites, x, y)) {
+			List<Entry> entries = favorites();
+			int shownPage = Math.clamp(favoritePage, 0, favorites.pages(entries.size()) - 1);
+			int index = favorites.indexAt(x, y, shownPage, entries.size());
+			return index >= 0 && CosmeticPreview.toggleLock(entries.get(index).id, entries.get(index).stack());
+		}
+		if (favorites != null && favorites.doll() != null && CosmeticPreview.reserved() && CosmeticPreview.unlockWorn(favorites.doll(), x, y)) {
+			return true;
+		}
+		if (list && layout != null && layout.contains(x, y)) {
+			int index = indexAt(layout, x, y);
+			if (index < 0 || layout.tabAt(x, y) != null) {
+				return false;
+			}
+			return filtered.get(index).isGroup() ? lockGroup(filtered.get(index).group())
+					: CosmeticPreview.toggleLock(filtered.get(index).entry().id, filtered.get(index).entry().stack());
+		}
+		return lockSlot(screen);
 	}
 
-	// Middle Click on a group of variants locks its normal version
-	private static boolean lockGroup(Group group, MouseButtonEvent event) {
+	// Mouse on the list or the favorites
+	static boolean overList(Screen screen, double x, double y) {
+		Layout layout = shown() ? layout(screen) : null;
+		return layout != null && (overFavorites(favoritesLayout(layout, true), x, y) || layout.contains(x, y));
+	}
+
+	// Item under the mouse in the list or the favorites, groups only if asked
+	static String listedIdAt(Screen screen, double x, double y) {
+		return listedIdAt(screen, x, y, true);
+	}
+
+	static String listedIdAt(Screen screen, double x, double y, boolean groups) {
+		if (!shown()) {
+			return null;
+		}
+		Layout layout = layout(screen);
+		if (layout == null) {
+			return null;
+		}
+		FavoriteGrid favorites = favoritesLayout(layout, true);
+		if (overFavorites(favorites, x, y)) {
+			List<Entry> entries = favorites();
+			int shownPage = Math.clamp(favoritePage, 0, favorites.pages(entries.size()) - 1);
+			int index = favorites.indexAt(x, y, shownPage, entries.size());
+			return index >= 0 ? entries.get(index).id : null;
+		}
+		if (!layout.contains(x, y) || layout.tabAt(x, y) != null) {
+			return null;
+		}
+		int index = indexAt(layout, x, y);
+		if (index < 0) {
+			return null;
+		}
+		Tile tile = filtered.get(index);
+		if (!tile.isGroup()) {
+			return tile.entry().id;
+		}
+		return groups && BY_ID.containsKey(tile.group().id()) ? tile.group().id() : null;
+	}
+
+	// Lock on a group: opens it, then locks its normal item
+	private static boolean lockGroup(Group group) {
 		Entry normal = group.variants() ? BY_ID.get(group.id()) : null;
-		if (normal == null || !CosmeticPreview.enabled() || !PrivateKeys.LOCK_COSMETIC.usable() || !PrivateKeys.LOCK_COSMETIC.matchesMouse(event)
-				|| CosmeticPreview.typeOf(normal.stack()) == null) {
+		if (normal == null || CosmeticPreview.typeOf(normal.stack()) == null) {
 			return false;
 		}
 		if (!expanded(group)) {
@@ -1267,9 +1374,9 @@ public final class NeuItems {
 		return CosmeticPreview.toggleLock(normal.id, normal.stack());
 	}
 
-	// Middle Click on an inventory slot locks the cosmetic
-	private static boolean lockSlot(Screen screen, MouseButtonEvent event) {
-		if (!previewShown(screen) || !PrivateKeys.LOCK_COSMETIC.usable() || !PrivateKeys.LOCK_COSMETIC.matchesMouse(event)) {
+	// Lock on an inventory slot
+	private static boolean lockSlot(Screen screen) {
+		if (!previewShown(screen)) {
 			return false;
 		}
 		Slot slot = ((ContainerHoveredSlotAccessor) screen).mccinfo$getHoveredSlot();
@@ -1292,9 +1399,7 @@ public final class NeuItems {
 		int index = grid.indexAt(event.x(), event.y(), favoritePage, entries.size());
 		if (index >= 0) {
 			String id = entries.get(index).id;
-			if (lockClick(event, entries.get(index))) {
-				return true;
-			} else if (favoriteClick(event)) {
+			if (favoriteClick(event)) {
 				toggleFavorite(id);
 			} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && NeuDrag.begin(screen, id, entries.get(index).stack(), event.x(), event.y())) {
 				return true;
@@ -1357,8 +1462,6 @@ public final class NeuItems {
 				refilter();
 				clickSound();
 			}
-		} else if (index >= 0 && filtered.get(index).isGroup() && lockGroup(filtered.get(index).group(), event)) {
-			return true;
 		} else if (index >= 0 && filtered.get(index).isGroup()) {
 			String group = filtered.get(index).group().id();
 			if (!EXPANDED.remove(group)) {
@@ -1366,8 +1469,6 @@ public final class NeuItems {
 			}
 			refilter();
 			clickSound();
-		} else if (index >= 0 && lockClick(event, filtered.get(index).entry())) {
-			return true;
 		} else if (index >= 0 && favoriteClick(event)) {
 			toggleFavorite(filtered.get(index).entry().id);
 		} else if (index >= 0 && event.button() == InputConstants.MOUSE_BUTTON_LEFT && NeuDrag.begin(screen, filtered.get(index).entry().id, filtered.get(index).entry().stack(), event.x(), event.y())) {

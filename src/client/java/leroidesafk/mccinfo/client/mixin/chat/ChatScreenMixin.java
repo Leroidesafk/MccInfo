@@ -7,6 +7,7 @@ import leroidesafk.mccinfo.client.chat.Emojis;
 import leroidesafk.mccinfo.client.fishing.FishingMessagesOverlay;
 import leroidesafk.mccinfo.client.chat.ModChatOverlay;
 import leroidesafk.mccinfo.client.chat.ChatCopy;
+import leroidesafk.mccinfo.client.chat.ChatPlayers;
 import leroidesafk.mccinfo.client.chat.ModChat;
 import net.minecraft.network.chat.Style;
 import leroidesafk.mccinfo.client.chat.OverlayChatDrag;
@@ -26,7 +27,7 @@ public class ChatScreenMixin {
 	// Clicks go to the mod overlays first
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void mccinfo$mouseClickedHead(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-		if (ClientHooks.chatClicked((ChatScreen) (Object) this, event) || EmojiOverlay.mouseClicked(event) || ModChat.mouseClicked(event) || ChatCopy.mouseClicked(event) || UpdateToast.mouseClicked(event) || PatchNoteToast.mouseClicked(event) || OverlayChatDrag.mouseClicked(event)) {
+		if (ClientHooks.chatClicked((ChatScreen) (Object) this, event) || EmojiOverlay.mouseClicked(event) || ChatCopy.mouseClicked(event) || ChatPlayers.mouseClicked(event) || ModChat.mouseClicked(event) || UpdateToast.mouseClicked(event) || PatchNoteToast.mouseClicked(event) || OverlayChatDrag.mouseClicked(event)) {
 			cir.setReturnValue(true);
 		}
 	}

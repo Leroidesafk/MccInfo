@@ -110,7 +110,10 @@ public final class CosmeticPreview {
 	private static final int CLICK_TEXT = 0xECD584;
 	private static final int CLICK_ACTION = 0xFEE761;
 	private static final FontDescription ICON_FONT = new FontDescription.Resource(Mccinfo.id("icons"));
+	private static final String LEFT_CLICK_ICON = "";
+	private static final String RIGHT_CLICK_ICON = "";
 	private static final String MIDDLE_CLICK_ICON = "";
+	private static final String SHIFT_ICON = "";
 	private static final int ICON_COLOR = 0xFFFFFF;
 	private static final String CHROMA_SET_PREFIX = "chroma_set/";
 	private static final String ACTION_MARK = "> ";
@@ -211,7 +214,7 @@ public final class CosmeticPreview {
 
 	static void register() {
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-			if (PrivateKeys.LOCK_COSMETIC.usable() && typeOf(stack) != null && NeuItems.previewShown(Minecraft.getInstance().gui.screen())) {
+			if (PrivateKeys.LOCK_COSMETIC.usable() && !PrivateKeys.LOCK_COSMETIC.key().equals(InputConstants.UNKNOWN) && typeOf(stack) != null && NeuItems.previewShown(Minecraft.getInstance().gui.screen())) {
 				String last = lines.isEmpty() ? "" : lines.getLast().getString();
 				if (!last.isBlank() && !last.contains(ACTION_MARK)) {
 					lines.add(Component.empty());
@@ -238,17 +241,52 @@ public final class CosmeticPreview {
 		return id != null ? id : "name:" + name;
 	}
 
+	// Lock or unlock line of a cosmetic
 	private static Component lockLine(boolean locked) {
-		PrivateKeys.Key key = PrivateKeys.LOCK_COSMETIC;
-		boolean middle = key.key().getType() == InputConstants.Type.MOUSE && key.key().getValue() == InputConstants.MOUSE_BUTTON_MIDDLE && key.modifiers() == 0;
-		MutableComponent line = Component.empty();
-		if (middle) {
-			line.append(Component.literal(MIDDLE_CLICK_ICON).withStyle(style -> style.withFont(ICON_FONT).withColor(ICON_COLOR)));
+		return actionLine(PrivateKeys.LOCK_COSMETIC, locked ? "Unlock from Cosmetic Preview" : "Lock on Cosmetic Preview");
+	}
+
+	// Action line of a keybind
+	public static Component actionLine(PrivateKeys.Key key, String action) {
+		return actionLine(key.key(), key.modifiers(), key.displayName(), action);
+	}
+
+	// Mouse buttons as icons, other keys by their name
+	public static Component actionLine(InputConstants.Key key, int modifiers, Component keyName, String action) {
+		String icon = null;
+		String verb = "Click";
+		boolean shift = modifiers == InputConstants.MOD_SHIFT;
+		if (key.getType() == InputConstants.Type.MOUSE && (modifiers == 0 || shift)) {
+			int button = key.getValue();
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+				icon = LEFT_CLICK_ICON;
+				verb = "Left-Click";
+			} else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+				icon = RIGHT_CLICK_ICON;
+				verb = "Right-Click";
+			} else if (button == InputConstants.MOUSE_BUTTON_MIDDLE) {
+				icon = MIDDLE_CLICK_ICON;
+				verb = "Middle-Click";
+			}
 		}
-		Component keyName = middle ? Component.literal("Middle-Click") : key.displayName();
+		MutableComponent line = Component.empty();
+		if (icon != null) {
+			if (shift) {
+				line.append(iconText(SHIFT_ICON)).append(Component.literal("+").withColor(CLICK_TEXT));
+				verb = "Click";
+			}
+			line.append(iconText(icon));
+		} else {
+			line.append(Component.empty().append(keyName).withColor(CLICK_TEXT));
+		}
 		return line.append(Component.literal(" > ").withColor(CLICK_DARK))
-				.append(Component.empty().append(keyName).append(" to ").withColor(CLICK_TEXT))
-				.append(Component.literal(locked ? "Unlock from Cosmetic Preview" : "Lock on Cosmetic Preview").withColor(CLICK_ACTION));
+				.append(Component.literal(verb + " to ").withColor(CLICK_TEXT))
+				.append(Component.literal(action).withColor(CLICK_ACTION));
+	}
+
+	// Glyph of icons.png
+	private static Component iconText(String glyph) {
+		return Component.literal(glyph).withStyle(style -> style.withFont(ICON_FONT).withColor(ICON_COLOR));
 	}
 
 	static void setColors(List<Integer> list) {
@@ -362,20 +400,28 @@ public final class CosmeticPreview {
 		return ItemStack.EMPTY;
 	}
 
+	// Click on a worn cosmetic of the doll unlocks it
+	static boolean unlockWorn(Layout layout, double screenX, double screenY) {
+		if (!layout.tools()) {
+			return false;
+		}
+		double x = screenX / layout.scale();
+		double y = screenY / layout.scale();
+		for (Worn slot : worn) {
+			if (slot.contains(x, y)) {
+				if (LOCKED.remove(slot.type()) != null) {
+					NeuItems.clickSound();
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Clicks on the slots, colors and arrows
 	static boolean click(Layout layout, MouseButtonEvent event) {
 		double x = event.x() / layout.scale();
 		double y = event.y() / layout.scale();
-		if (layout.tools() && PrivateKeys.LOCK_COSMETIC.usable() && PrivateKeys.LOCK_COSMETIC.matchesMouse(event)) {
-			for (Worn slot : worn) {
-				if (slot.contains(x, y)) {
-					if (LOCKED.remove(slot.type()) != null) {
-						NeuItems.clickSound();
-					}
-					return true;
-				}
-			}
-		}
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return false;
 		}

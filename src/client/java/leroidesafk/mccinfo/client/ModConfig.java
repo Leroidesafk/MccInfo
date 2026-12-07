@@ -59,10 +59,13 @@ public final class ModConfig {
 	public int timerY = UNSET;
 	public boolean timerHidden;
 
-	// Other features
+	// Fishing messages, depleted spots and supply items
 	public boolean fishingMessages;
 	public boolean fishingMessagesFishingOnly;
 	public boolean compactFishingMessages;
+	public boolean depletedFlash = true;
+	public boolean supplyDurability = true;
+	public boolean supplyBrokenTint = true;
 	// Icons on items and slots
 	public boolean bestIslandIcon = true;
 	public boolean islandWindIcons = true;
@@ -78,6 +81,7 @@ public final class ModConfig {
 	public boolean lockedPerkIcon = true;
 	public boolean completedCollectionIcon = true;
 	public boolean betterItemAmounts = true;
+	public BetterItemAmounts.AmountFont amountFont = BetterItemAmounts.AmountFont.CLASSIC;
 	public boolean playerNumbers = false;
 	public boolean assemblerOnTop = true;
 	// Forge and Assembler Notification
@@ -147,6 +151,8 @@ public final class ModConfig {
 	public boolean chatCopy = true;
 	public boolean pingSound = true;
 	public boolean pingFlash = true;
+	public boolean chatInspect = true;
+	public boolean chatFocusClick = true;
 	public boolean voiceChatEnabled = true;
 	public boolean voiceAnnounceMute = true;
 	public boolean voiceChatIcons = true;
@@ -192,8 +198,11 @@ public final class ModConfig {
 	@SerializedName(value = "showInventoryCloak", alternate = "showInventoryBackpack")
 	public boolean showInventoryCloak;
 	public boolean hideTabDots = true;
+	public boolean fixTabLayout = true;
 	// Parkour Warrior
 	public boolean parkourLimitTint = true;
+	public boolean dojoMedalIcons;
+	public boolean dojoMedalAmounts;
 	public boolean parkourSplits = true;
 	public boolean parkourSplitTimer = true;
 	public boolean parkourSplitChat = true;
@@ -201,8 +210,10 @@ public final class ModConfig {
 	public boolean parkourImprovementsInFishingMessages = true;
 	public int parkourImprovementAt = -3;
 	public boolean parkourSplitAverage;
-	// Quest Lock: locked games and tasks
+	// Quest Lock and Island Rewards
 	public boolean questLock = true;
+	public boolean questProgress = true;
+	public boolean loginStreak = true;
 	public Set<String> questLockGames = new HashSet<>();
 	public Set<String> questLockTasks = new HashSet<>();
 

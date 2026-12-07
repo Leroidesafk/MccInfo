@@ -25,9 +25,12 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,6 +57,7 @@ public final class CompactFishingMessages {
 	private static final long PENDING_MILLIS = 1_000L;
 	// Chat lines searched and colors
 	private static final int RECENT_CHAT_LINES = 10;
+	private static final Set<Component> ICONS = Collections.newSetFromMap(new WeakHashMap<>());
 	private static final int WHITE = 0xFFFFFF;
 	private static final int XP_COLOR = 0xAAAAAA;
 
@@ -137,7 +141,8 @@ public final class CompactFishingMessages {
 		}
 		MutableComponent updated = message.copy();
 		for (Component held : pending) {
-			updated.append(Component.literal(" ")).append(addition(held));
+			Component addition = addition(held);
+			updated.append(Component.literal(separator(updated, addition))).append(addition);
 		}
 		pending.clear();
 		return updated;
@@ -173,12 +178,22 @@ public final class CompactFishingMessages {
 			return null;
 		}
 		Style hover = Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(message));
-		return addition.copy().withStyle(style -> style.applyTo(hover));
+		Component result = addition.copy().withStyle(style -> style.applyTo(hover));
+		if (trigger.find(0)) {
+			ICONS.add(result);
+		}
+		return result;
+	}
+
+	// No space between two trigger icons
+	private static String separator(Component line, Component addition) {
+		List<Component> siblings = line.getSiblings();
+		return ICONS.contains(addition) && !siblings.isEmpty() && ICONS.contains(siblings.getLast()) ? "" : " ";
 	}
 
 	// Appends to the catch line
 	private static boolean attach(Component addition) {
-		MutableComponent updated = current.copy().append(Component.literal(" ")).append(addition);
+		MutableComponent updated = current.copy().append(Component.literal(separator(current, addition))).append(addition);
 		if (!replace(current, updated)) {
 			current = null;
 			return false;

@@ -3,6 +3,7 @@ package leroidesafk.mccinfo.client.items;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import leroidesafk.mccinfo.Mccinfo;
 import leroidesafk.mccinfo.client.ModConfig;
 import leroidesafk.mccinfo.client.gui.OverlayStyle;
 import leroidesafk.mccinfo.client.relay.Permissions;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,6 +49,14 @@ public final class BetterItemAmounts {
 	private static final int ZERO_MAX_BOTTOM_COLOR = 0xFFA04E63;
 	private static final int ZERO_MAX_SHADOW_COLOR = 0xFF33112B;
 	private static final int FRAME_COLOR = 0x8C000000;
+	// Fonts of Outlined and the Small styles
+	private static final FontDescription OUTLINED_FONT = new FontDescription.Resource(Mccinfo.id("amount"));
+	private static final FontDescription SMALL_OUTLINED_FONT = new FontDescription.Resource(Mccinfo.id("small_outline"));
+	private static final FontDescription SMALL_CLASSIC_FONT = new FontDescription.Resource(Mccinfo.id("small_classic"));
+	private static final int SMALL_GLYPH_TOP = 3;
+	private static final int SMALL_GLYPH_HEIGHT = 5;
+	private static final int OUTLINED_TOP = 10;
+	private static final int OUTLINED_OVERLAP = 2;
 	// Text position in the slot
 	private static final int TEXT_TOP = 8;
 	private static final int RIGHT_EDGE = 17;
@@ -204,8 +214,48 @@ public final class BetterItemAmounts {
 		return whole + (tenth == 0L ? "" : "." + tenth) + UNITS[index];
 	}
 
+	// Font setting
+	public enum AmountFont {
+		CLASSIC("screen.mccinfo.settings.amount_font.classic"),
+		OUTLINED("screen.mccinfo.settings.amount_font.outlined"),
+		SMALL_CLASSIC("screen.mccinfo.settings.amount_font.small_classic"),
+		SMALL_OUTLINED("screen.mccinfo.settings.amount_font.small_outlined");
+
+		final String translationKey;
+
+		AmountFont(String translationKey) {
+			this.translationKey = translationKey;
+		}
+	}
+
+	public static AmountFont amountFont() {
+		AmountFont font = ModConfig.get().amountFont;
+		return font == null ? AmountFont.CLASSIC : font;
+	}
+
+	public static Component amountFontName(AmountFont font) {
+		return Component.translatable(font.translationKey);
+	}
+
+	// Amount of a slot in the chosen font
 	public static void extract(GuiGraphicsExtractor graphics, Font font, long amount, int x, int y) {
-		extractParts(graphics, font, x, y, 1.0F, TEXT_TOP + BOTTOM_ROWS_TOP, 0, new Part(format(amount), TEXT_COLOR, BOTTOM_COLOR, SHADOW_COLOR));
+		Part part = new Part(format(amount), TEXT_COLOR, BOTTOM_COLOR, SHADOW_COLOR);
+		switch (amountFont()) {
+			case OUTLINED -> extractOutlined(graphics, font, OUTLINED_FONT, part.text(), x, y);
+			case SMALL_OUTLINED -> extractOutlined(graphics, font, SMALL_OUTLINED_FONT, part.text(), x, y);
+			case SMALL_CLASSIC -> extractParts(graphics, font, Look.SMALL, x, y, 1.0F, TEXT_TOP + BOTTOM_ROWS_TOP, 0, part);
+			default -> extractParts(graphics, font, x, y, 1.0F, TEXT_TOP + BOTTOM_ROWS_TOP, 0, part);
+		}
+	}
+
+	// Font and glyph rows of Classic and Small Classic
+	private record Look(FontDescription font, int glyphTop, int glyphHeight) {
+		static final Look CLASSIC = new Look(null, GLYPH_TOP, GLYPH_HEIGHT);
+		static final Look SMALL = new Look(SMALL_CLASSIC_FONT, SMALL_GLYPH_TOP, SMALL_GLYPH_HEIGHT);
+
+		Component text(String text) {
+			return this.font == null ? OverlayStyle.hudText(text) : Component.literal(text).withStyle(style -> style.withFont(this.font));
+		}
 	}
 
 	// Navigator player count, 0 in red
@@ -213,6 +263,13 @@ public final class BetterItemAmounts {
 		extractParts(graphics, font, x, y, 1.0F, TEXT_TOP + BOTTOM_ROWS_TOP, 0, players == 0L
 				? new Part("0", ZERO_TEXT_COLOR, ZERO_BOTTOM_COLOR, ZERO_SHADOW_COLOR)
 				: new Part(format(players), TEXT_COLOR, BOTTOM_COLOR, SHADOW_COLOR));
+	}
+
+	// Dojo medals, 0 in red
+	public static void extractMedals(GuiGraphicsExtractor graphics, Font font, int medals, int x, int y) {
+		Part part = medals == 0 ? new Part("0", ZERO_TEXT_COLOR, ZERO_BOTTOM_COLOR, ZERO_SHADOW_COLOR)
+				: new Part(Integer.toString(medals), TEXT_COLOR, BOTTOM_COLOR, SHADOW_COLOR);
+		extractParts(graphics, font, x, y, 1.0F, TEXT_TOP + BOTTOM_ROWS_TOP, 0, part);
 	}
 
 	// Amount centered on an icon
@@ -275,10 +332,14 @@ public final class BetterItemAmounts {
 
 	// Framed text, bottom rows drawn in their own color
 	private static void extractParts(GuiGraphicsExtractor graphics, Font font, int x, int y, float scale, int splitTop, int leftShift, Part... parts) {
+		extractParts(graphics, font, Look.CLASSIC, x, y, scale, splitTop, leftShift, parts);
+	}
+
+	private static void extractParts(GuiGraphicsExtractor graphics, Font font, Look look, int x, int y, float scale, int splitTop, int leftShift, Part... parts) {
 		Component[] texts = new Component[parts.length];
 		int width = 0;
 		for (int i = 0; i < parts.length; i++) {
-			texts[i] = OverlayStyle.hudText(parts[i].text());
+			texts[i] = look.text(parts[i].text());
 			width += font.width(texts[i]);
 		}
 		int textX = -width - leftShift;
@@ -286,7 +347,7 @@ public final class BetterItemAmounts {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x + RIGHT_EDGE, y + splitTop);
 		graphics.pose().scale(scale, scale);
-		extractFrame(graphics, textX - 1, textY + GLYPH_TOP - 1, textX + width, textY + GLYPH_TOP + GLYPH_HEIGHT + 1);
+		extractFrame(graphics, textX - 1, textY + look.glyphTop() - 1, textX + width, textY + look.glyphTop() + look.glyphHeight() + 1);
 		extractTexts(graphics, font, texts, parts, textX, textY, false);
 		graphics.pose().popMatrix();
 		graphics.enableScissor(x + RIGHT_EDGE - Mth.ceil((width + leftShift + 1) * scale), y + splitTop, x + RIGHT_EDGE + 1,
@@ -313,6 +374,21 @@ public final class BetterItemAmounts {
 	}
 
 	private record Part(String text, int top, int bottom, int shadow) {
+	}
+
+	// Outlined digits, each sharing its outline column with the next
+	private static void extractOutlined(GuiGraphicsExtractor graphics, Font font, FontDescription outlinedFont, String text, int x, int y) {
+		Component[] glyphs = new Component[text.length()];
+		int width = 0;
+		for (int i = 0; i < glyphs.length; i++) {
+			glyphs[i] = Component.literal(String.valueOf(text.charAt(i))).withStyle(style -> style.withFont(outlinedFont));
+			width += font.width(glyphs[i]) - (i < glyphs.length - 1 ? OUTLINED_OVERLAP : 1);
+		}
+		int glyphX = x + RIGHT_EDGE - width;
+		for (Component glyph : glyphs) {
+			graphics.text(font, glyph, glyphX, y + OUTLINED_TOP, TEXT_COLOR, false);
+			glyphX += font.width(glyph) - OUTLINED_OVERLAP;
+		}
 	}
 
 	// Frame with cut corners

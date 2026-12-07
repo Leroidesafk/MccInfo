@@ -101,6 +101,7 @@ public final class SettingsPanel {
 	static final int ICON_API_TOKEN = 15;
 	static final int ICON_PARKOUR = 19;
 	static final int ICON_DISCORD = 20;
+	static final int ICON_CHAT = 11;
 	static final int NO_ICON = -1;
 	// Cards, controls, search and scroll layout
 	private static final int ICON_GAP = 4;
@@ -299,7 +300,8 @@ public final class SettingsPanel {
 	private Component tooltip;
 	private int tooltipX;
 	private int tooltipY;
-	private String query = "";
+	// Search, kept when the menu closes
+	private static String query = "";
 	private float scroll;
 	private float scrollTarget;
 	private float scrollStep = 1.0F;
@@ -383,9 +385,9 @@ public final class SettingsPanel {
 		this.search.setTextColor(COLOR_WHITE);
 		this.search.setMaxLength(32);
 		this.search.setHint(Component.translatable("screen.mccinfo.settings.search").withColor(COLOR_DESCRIPTION));
-		this.search.setValue(this.query);
+		this.search.setValue(query);
 		this.search.setResponder(value -> {
-			this.query = value;
+			query = value;
 			this.scroll = 0;
 		this.scrollTarget = 0;
 			this.dropdown = null;
@@ -601,7 +603,7 @@ public final class SettingsPanel {
 		int viewportBottom = this.bottom - BORDER;
 		List<Section> sections = shownSections(pages);
 		if (sections.isEmpty()) {
-			Component empty = Component.translatable(this.query.isBlank() ? "screen.mccinfo.settings.empty" : "screen.mccinfo.settings.no_results");
+			Component empty = Component.translatable(query.isBlank() ? "screen.mccinfo.settings.empty" : "screen.mccinfo.settings.no_results");
 			graphics.centeredText(this.font, empty, x + width / 2, (this.viewportTop + viewportBottom - this.font.lineHeight) / 2, COLOR_DESCRIPTION);
 			this.maxScroll = 0;
 			this.scroll = 0;
@@ -820,7 +822,7 @@ public final class SettingsPanel {
 	}
 
 	private List<ShownSection> reveal(List<Section> sections) {
-		String signature = this.selected + "|" + this.query;
+		String signature = this.selected + "|" + query;
 		boolean reset = !signature.equals(this.revealSignature);
 		this.revealSignature = signature;
 		if (reset) {
@@ -874,8 +876,9 @@ public final class SettingsPanel {
 		return shown;
 	}
 
+	// Sections of the page, or every match of the search
 	private List<Section> shownSections(List<Page> pages) {
-		String lower = this.query.strip().toLowerCase(Locale.ROOT);
+		String lower = query.strip().toLowerCase(Locale.ROOT);
 		if (lower.isEmpty()) {
 			return pages.stream().filter(page -> page.id().equals(this.selected)).findFirst()
 					.map(page -> page.sections().stream().filter(section -> !section.cards().isEmpty()).toList()).orElse(List.of());
@@ -883,13 +886,41 @@ public final class SettingsPanel {
 		Map<String, Section> merged = new LinkedHashMap<>();
 		for (Page page : pages) {
 			for (Section section : page.sections()) {
-				List<Card> cards = section.cards().stream().filter(card -> card.matches(lower)).toList();
+				List<Card> cards = withFamily(section.cards(), lower);
 				if (!cards.isEmpty()) {
 					merged.computeIfAbsent(section.name().getString(), name -> new Section(section.name(), new ArrayList<>())).cards().addAll(cards);
 				}
 			}
 		}
 		return List.copyOf(merged.values());
+	}
+
+	// Found cards with their parents and children
+	private static List<Card> withFamily(List<Card> cards, String lower) {
+		boolean[] kept = new boolean[cards.size()];
+		for (int i = 0; i < cards.size(); i++) {
+			if (!cards.get(i).matches(lower)) {
+				continue;
+			}
+			kept[i] = true;
+			int level = cards.get(i).level();
+			for (int j = i - 1; j >= 0 && level > 0; j--) {
+				if (cards.get(j).level() < level) {
+					kept[j] = true;
+					level = cards.get(j).level();
+				}
+			}
+			for (int j = i + 1; j < cards.size() && cards.get(j).level() > cards.get(i).level(); j++) {
+				kept[j] = true;
+			}
+		}
+		List<Card> family = new ArrayList<>();
+		for (int i = 0; i < cards.size(); i++) {
+			if (kept[i]) {
+				family.add(cards.get(i));
+			}
+		}
+		return family;
 	}
 
 	// Line goes on only if a card of the same level follows
@@ -1184,7 +1215,7 @@ public final class SettingsPanel {
 				addHit(x, y, width, CONTROL_HEIGHT, () -> {
 					this.focus.accept(box);
 					box.onClick(new net.minecraft.client.input.MouseButtonEvent(this.clickX, this.clickY,
-							new net.minecraft.client.input.MouseButtonInfo(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT, 0)), false);
+							new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
 				});
 			}
 			case Action action -> {
@@ -1411,17 +1442,21 @@ public final class SettingsPanel {
 		this.scroll = 0;
 		this.scrollTarget = 0;
 		this.jumpSection = section;
+		query = "";
+		if (this.search != null) {
+			this.search.setValue("");
+		}
 	}
 
 	private void select(String id) {
-		if (!id.equals(this.selected) || !this.query.isEmpty()) {
+		if (!id.equals(this.selected) || !query.isEmpty()) {
 			NeuItems.clickSound();
 			this.onNavigate.run();
 		}
 		this.selected = id;
 		this.scroll = 0;
 		this.scrollTarget = 0;
-		if (!this.query.isEmpty()) {
+		if (!query.isEmpty()) {
 			this.search.setValue("");
 		}
 	}

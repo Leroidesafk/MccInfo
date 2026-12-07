@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
 import org.joml.Vector2f;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -60,6 +60,12 @@ public final class ChatCopy {
 			MOUSE.set(Float.NaN, Float.NaN);
 			return;
 		}
+		// Nothing hovered behind the chat buttons
+		if (ModChat.overButtons(mouseX, mouseY)) {
+			hovered = null;
+			MOUSE.set(Float.NaN, Float.NaN);
+			return;
+		}
 		// Mouse in chat coordinates
 		float scale = client.options.chatScale().get().floatValue();
 		Matrix3x2f pose = new Matrix3x2f(graphics.pose()).scale(scale, scale).translate(4.0F, 0.0F);
@@ -79,14 +85,16 @@ public final class ChatCopy {
 		if (ModChat.deletedForStaff(line.parent())) {
 			graphics.fill(-4, entryTop, right, entryBottom, DELETED_COLOR);
 		}
+		// Line under the mouse and its player names
 		if (Float.isNaN(MOUSE.x)) {
 			return;
 		}
-		// Hover highlight
 		boolean over = MOUSE.x >= -4 && MOUSE.x < right && MOUSE.y >= entryTop && MOUSE.y < entryBottom;
 		if (over) {
 			nextUnderMouse = line.parent();
+			ChatPlayers.line(line, MOUSE.x);
 		}
+		// Hover highlight
 		if (!enabled()) {
 			return;
 		}
@@ -104,7 +112,7 @@ public final class ChatCopy {
 
 	public static boolean mouseClicked(MouseButtonEvent event) {
 		Minecraft client = Minecraft.getInstance();
-		if (event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT || !client.hasControlDown() || !enabled() || hovered == null) {
+		if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !client.hasControlDown() || !enabled() || hovered == null) {
 			return false;
 		}
 		String text = text(hovered);

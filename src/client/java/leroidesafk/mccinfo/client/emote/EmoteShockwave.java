@@ -1,17 +1,17 @@
 package leroidesafk.mccinfo.client.emote;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.AddressMode;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -39,7 +39,8 @@ final class EmoteShockwave {
 	// Wave render type
 	private static final RenderPipeline PIPELINE = RenderPipeline.builder()
 			.withBindGroupLayout(BindGroupLayouts.GLOBALS)
-			.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+			.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
 			.withBindGroupLayout(BindGroupLayouts.SAMPLER0)
 			.withLocation(Mccinfo.id("pipeline/emote_shockwave"))
 			.withVertexShader(Mccinfo.id("core/emote_shockwave"))
@@ -71,7 +72,6 @@ final class EmoteShockwave {
 		return (System.nanoTime() - this.bornNanos) / 1.0E9 / LIFE_SECONDS;
 	}
 
-	// World image copied before the waves
 	static boolean prepare() {
 		RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		GpuTexture source = target.getColorTexture();
@@ -84,7 +84,7 @@ final class EmoteShockwave {
 		}
 		scene.fit(source);
 		pending = true;
-		return true;
+		return scene.copied;
 	}
 
 	static void copyScene() {
@@ -134,8 +134,9 @@ final class EmoteShockwave {
 				.setUv(u, v).setColor(color);
 	}
 
-	// Copy of the world image
 	private static final class Scene extends AbstractTexture {
+		private boolean copied;
+
 		Scene() {
 			this.sampler = RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR,
 					FilterMode.LINEAR, false);
@@ -149,6 +150,7 @@ final class EmoteShockwave {
 				return;
 			}
 			this.releaseTextures();
+			this.copied = false;
 			GpuDevice device = RenderSystem.getDevice();
 			this.texture = device.createTexture("mccinfo emote shockwave scene", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
 					source.getFormat(), width, height, 1, 1);
@@ -161,6 +163,7 @@ final class EmoteShockwave {
 			}
 			RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(source, this.texture, 0, 0, 0, 0, 0, source.getWidth(0),
 					source.getHeight(0));
+			this.copied = true;
 		}
 	}
 }

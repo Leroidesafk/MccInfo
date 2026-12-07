@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "mccinfo:font/outline.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "12345k",
+        "67890M",
+        "\ue001\ue002\ue003\ue004\ue005\ue00a",
+        "\ue006\ue007\ue008\ue009\ue000\ue00b",
+        "BT\ue00c\ue00d.\ue00e",
+        "\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}

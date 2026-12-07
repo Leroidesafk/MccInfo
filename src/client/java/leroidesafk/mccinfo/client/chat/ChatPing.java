@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLVideo;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,7 +47,7 @@ public final class ChatPing {
 			return message;
 		}
 		String name = client.player.getGameProfile().name();
-		String plain = message.getString();
+		String plain = shownText(message);
 		int separator = plain.indexOf(SEPARATOR);
 		if (name == null || name.isEmpty() || separator < 0) {
 			return message;
@@ -100,9 +100,19 @@ public final class ChatPing {
 			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, SOUND_PITCH));
 		}
 		if (ModConfig.get().pingFlash && !client.getWindow().isFocused()) {
-			GLFW.glfwRequestWindowAttention(client.getWindow().handle());
+			SDLVideo.SDL_FlashWindow(client.getWindow().handle(), SDLVideo.SDL_FLASH_UNTIL_FOCUSED);
 		}
 		return rebuilt;
+	}
+
+	// Text as shown, a player head counts as one character
+	private static String shownText(Component message) {
+		StringBuilder text = new StringBuilder();
+		message.visit((style, part) -> {
+			text.append(part);
+			return Optional.empty();
+		}, Style.EMPTY);
+		return text.toString();
 	}
 
 	private static void flush(MutableComponent target, StringBuilder piece, Style style) {

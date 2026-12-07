@@ -32,7 +32,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -110,12 +110,20 @@ public final class QuestLock {
 				ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !click(current, event));
 			}
 		});
+		// Unlock line above the first action line of MCC
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) || !locked(stack)) {
 				return;
 			}
+			for (int i = 0; i < lines.size(); i++) {
+				if (lines.get(i).getString().contains(ACTION_MARK)) {
+					lines.add(i, Component.empty());
+					lines.add(i, unlockLine());
+					return;
+				}
+			}
 			String last = lines.isEmpty() ? "" : lines.getLast().getString();
-			if (!last.isBlank() && !last.contains(ACTION_MARK)) {
+			if (!last.isBlank()) {
 				lines.add(Component.empty());
 			}
 			lines.add(unlockLine());
@@ -335,7 +343,7 @@ public final class QuestLock {
 		if (slot == null || slot.container instanceof Inventory) {
 			return false;
 		}
-		boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
+		boolean shift = (event.modifiers() & InputConstants.MOD_SHIFT) != 0;
 		if (shift && active() && waitingReroll(slot)) {
 			blockedSound();
 			return true;
@@ -351,7 +359,7 @@ public final class QuestLock {
 			}
 			return false;
 		}
-		if (!shift && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+		if (!shift && event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 			UNLOCKED.add(key(slot.getItem(), found(slot.getItem())));
 			NeuItems.clickSound();
 			return true;
